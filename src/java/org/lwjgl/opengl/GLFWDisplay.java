@@ -224,7 +224,7 @@ public class GLFWDisplay implements DisplayImplementation {
     }
 
     public void readMouse(ByteBuffer buffer) {
-        buffer.put(mouseEventBuffer);
+        copyEvents(mouseEventBuffer, buffer, Mouse.EVENT_SIZE);
     }
 
     public void grabMouse(boolean grab) {
@@ -276,7 +276,7 @@ public class GLFWDisplay implements DisplayImplementation {
     }
 
     public void readKeyboard(ByteBuffer buffer) {
-        buffer.put(keyboardEventBuffer);
+        copyEvents(keyboardEventBuffer, buffer, Keyboard.EVENT_SIZE);
     }
 
     public Object createCursor(int width, int height, int xHotspot, int yHotspot, int numImages, IntBuffer images, IntBuffer delays) throws LWJGLException {
@@ -370,5 +370,16 @@ public class GLFWDisplay implements DisplayImplementation {
     @SuppressWarnings("unused")
     private static void cPushInputEvent() {
 
+    }
+
+    // Memory-safe:tm: buffer copy
+    // In fact, this should align with how events are processed in other backends
+    private static void copyEvents(ByteBuffer source, ByteBuffer dest, int eventSize) {
+        int bytes = Math.min(source.remaining(), dest.remaining());
+        bytes -= bytes % eventSize;
+        int oldLimit = source.limit();
+        source.limit(source.position() + bytes);
+        dest.put(source);
+        source.limit(oldLimit);
     }
 }
